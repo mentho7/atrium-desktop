@@ -128,8 +128,8 @@ internal sealed partial class BarSettings
     // The menu bar's entries, in this order; kMenuBarItems in native/core/settings.h. The fixed ones are always on it; optional monitors default off.
     public static readonly string[] MenuBarItemIds =
     [
-        "atrium", "settings", "files", "lyrics", "stocks", "sysmon", "netspeed", "tray", "ime", "weather", "bluetooth", "battery", "network", "spotlight", "control",
-        "nowplaying", "clock",
+        "atrium", "settings", "files", "lyrics", "stocks", "sysmon", "netspeed", "tray", "ime", "weather", "bluetooth", "battery", "network", "spotlight",
+        "control", "nowplaying", "clock",
     ];
     public static readonly string[] MenuBarDefaultItemIds =
         ["atrium", "settings", "files", "tray", "ime", "weather", "bluetooth", "battery", "network", "spotlight", "control", "nowplaying", "clock"];

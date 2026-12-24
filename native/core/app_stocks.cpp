@@ -51,8 +51,7 @@ void CheckQuotes(HWND host)
     }
     SYSTEMTIME local{};
     GetLocalTime(&local);
-    const UINT elapsedToday = ((local.wHour * 60 + local.wMinute) * 60 + local.wSecond) * 1000
-        + local.wMilliseconds;
+    const UINT elapsedToday = ((local.wHour * 60 + local.wMinute) * 60 + local.wSecond) * 1000 + local.wMilliseconds;
     const auto now = GetTickCount64();
     if (const auto delay = schedule.Delay(elapsedToday, now)) {
         SetTimer(host, kStockTimer, delay, Poll);
@@ -66,11 +65,8 @@ void CheckQuotes(HWND host)
     SetTimer(host, kStockTimer, 150, Poll);
 }
 
-void CALLBACK Poll(HWND host, UINT, UINT_PTR, DWORD)
-{
-    CheckQuotes(host);
-}
-}
+void CALLBACK Poll(HWND host, UINT, UINT_PTR, DWORD) { CheckQuotes(host); }
+} // namespace
 
 void RefreshStocks()
 {
@@ -104,4 +100,4 @@ void SyncStocks(const Settings& settings, bool active)
         CheckQuotes(g_app.host);
     }
 }
-}
+} // namespace atrium

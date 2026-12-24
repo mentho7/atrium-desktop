@@ -357,8 +357,7 @@ std::string SettingsServer::Handle(const std::string& request)
     if (std::optional<std::string> reply = HandlePick(op, o))
         return *reply;
     if (op == L"refresh-stocks")
-        return host_ && PostMessageW(host_, WM_ATRIUM_REFRESH_STOCKS, 0, 0)
-            ? Reply(L"ok") : Reply(L"error", L"no host window");
+        return host_ && PostMessageW(host_, WM_ATRIUM_REFRESH_STOCKS, 0, 0) ? Reply(L"ok") : Reply(L"error", L"no host window");
 
     std::lock_guard t(txn_);
     Settings saved, current;

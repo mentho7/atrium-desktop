@@ -1,3 +1,4 @@
+// Schedule automatic and on-demand menu bar quote refreshes.
 #pragma once
 
 #include <algorithm>
@@ -33,4 +34,4 @@ private:
     bool manual_{};
     uint64_t due_{};
 };
-}
+} // namespace atrium

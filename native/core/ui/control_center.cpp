@@ -172,10 +172,7 @@ float ControlCenter::MaxHeight() const
                      kHeader + float(kListRows) * kRowH + kSection + kModeH + kFooter + 6});
 }
 
-D2D1_SIZE_F ControlCenter::Size() const
-{
-    return D2D1::SizeF(page_ == Page::Stock ? control::kStockW : kW, MaxHeight());
-}
+D2D1_SIZE_F ControlCenter::Size() const { return D2D1::SizeF(page_ == Page::Stock ? control::kStockW : kW, MaxHeight()); }
 
 std::vector<ShapeDip> ControlCenter::MainShapes() const
 {

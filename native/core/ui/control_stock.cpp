@@ -22,9 +22,9 @@ constexpr float kVolumeHeight = 54.f;
 constexpr float kFooterHeight = 28.f;
 constexpr UINT kChartRefreshMs = 60'000;
 constexpr UINT kChartPollMs = 125;
-using stock::kOpenMinute;
-using stock::kMorningClose;
 using stock::kAfternoonOpen;
+using stock::kMorningClose;
+using stock::kOpenMinute;
 // Keep the last morning bar and the first afternoon bar in distinct columns.
 constexpr int kLunchGap = kAfternoonOpen - kMorningClose - 1;
 constexpr float kTextClearance = 2.f; // Account for glyph overhang and pixel rounding.
@@ -43,13 +43,9 @@ std::wstring StockNumber(std::wstring text)
     return text;
 }
 
-std::wstring StockAmount(double value)
-{
-    return StockNumber(std::abs(value) < .005 ? L"0.00" : std::format(L"{:+.2f}", value));
-}
+std::wstring StockAmount(double value) { return StockNumber(std::abs(value) < .005 ? L"0.00" : std::format(L"{:+.2f}", value)); }
 
-void PaintStockQuote(Canvas& c, D2D1_RECT_F row, const std::wstring& rawPrice, const std::wstring& delta,
-                     const std::wstring& rawPercent, D2D1_COLOR_F color)
+void PaintStockQuote(Canvas& c, D2D1_RECT_F row, const std::wstring& rawPrice, const std::wstring& delta, const std::wstring& rawPercent, D2D1_COLOR_F color)
 {
     constexpr auto weight = DWRITE_FONT_WEIGHT_BOLD;
     constexpr float priceSize = 32.f, changeSize = 16.f;
@@ -68,18 +64,13 @@ void PaintStockQuote(Canvas& c, D2D1_RECT_F row, const std::wstring& rawPrice, c
     const float changeY = stacked ? row.bottom - 9 : (row.top + row.bottom) / 2 + 1;
     // Give comma descenders room beyond the line box in the compact two-row layout.
     const float priceY = stacked ? row.top + 13 : (row.top + row.bottom) / 2;
-    c.Text(price, D2D1::RectF(row.left, priceY - 22, row.right, priceY + 22),
-           mainSize, color, weight);
+    c.Text(price, D2D1::RectF(row.left, priceY - 22, row.right, priceY + 22), mainSize, color, weight);
     if (!delta.empty())
-        c.Text(delta, D2D1::RectF(deltaLeft, changeY - 11, row.right - percentWidth * scale, changeY + 11),
-               changeSize * scale, color, weight);
+        c.Text(delta, D2D1::RectF(deltaLeft, changeY - 11, row.right - percentWidth * scale, changeY + 11), changeSize * scale, color, weight);
     c.Text(percent, D2D1::RectF(row.left, changeY - 11, row.right, changeY + 11), changeSize * scale, color, weight, 2);
 }
 
-std::wstring StockClock(int minute)
-{
-    return std::format(L"{:02}:{:02}", minute / 60, minute % 60);
-}
+std::wstring StockClock(int minute) { return std::format(L"{:02}:{:02}", minute / 60, minute % 60); }
 
 std::wstring StockDate(const std::wstring& date)
 {
@@ -89,7 +80,7 @@ std::wstring StockDate(const std::wstring& date)
     const auto day = date.substr(date[8] == L'0' ? 9 : 8);
     return month + L"月" + day + L"日";
 }
-}
+} // namespace
 
 void ControlCenter::OpenStock(RECT anchor, RECT bar, const StockQuote& quote)
 {
@@ -134,10 +125,7 @@ void ControlCenter::PollStockChart()
     SetTimer(surface_.Hwnd(), kStockChartTimer, kChartPollMs, nullptr);
 }
 
-float ControlCenter::StockHeight() const
-{
-    return kStockHeaderHeight + kSummaryHeight + kChartHeight + kVolumeHeight + kTimeAxisHeight + kFooterHeight + kPad;
-}
+float ControlCenter::StockHeight() const { return kStockHeaderHeight + kSummaryHeight + kChartHeight + kVolumeHeight + kTimeAxisHeight + kFooterHeight + kPad; }
 
 void ControlCenter::PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card)
 {
@@ -156,9 +144,7 @@ void ControlCenter::PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card)
     const auto average = D2D1::ColorF(t.light ? 0xa25e00 : 0xffbe65);
     const auto grid = D2D1::ColorF(t.light ? 0xe4eaf1 : 0x344258);
     auto ink = [&](double delta) -> D2D1_COLOR_F { return delta > 0 ? rise : delta < 0 ? fall : t.subtext; };
-    auto quoteInk = [&](const std::wstring& percent) {
-        return ink(percent.starts_with(L"+") ? 1 : percent.starts_with(L"-") ? -1 : 0);
-    };
+    auto quoteInk = [&](const std::wstring& percent) { return ink(percent.starts_with(L"+") ? 1 : percent.starts_with(L"-") ? -1 : 0); };
     const float top = summary + kSummaryHeight;
     const float bottom = top + kChartHeight;
 
@@ -170,27 +156,25 @@ void ControlCenter::PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card)
     const float timestampWidth = points.empty() ? 0.f : c.TextWidth(stampDate + L"   00:00", label) + 10.f;
     const float metadataLeft = right - timestampWidth;
     const float codeWidth = title.empty() ? 0.f : c.TextWidth(code, label) + kTextClearance;
-    const float nameEnd = std::min(metadataLeft - codeWidth - 8,
-                                   inset + c.TextWidth(name, design::kTypeHeadline, DWRITE_FONT_WEIGHT_SEMI_BOLD) + kTextClearance);
-    c.Text(name, D2D1::RectF(inset, header, nameEnd, header + 23),
-           design::kTypeHeadline, t.text, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    const float nameEnd =
+        std::min(metadataLeft - codeWidth - 8, inset + c.TextWidth(name, design::kTypeHeadline, DWRITE_FONT_WEIGHT_SEMI_BOLD) + kTextClearance);
+    c.Text(name, D2D1::RectF(inset, header, nameEnd, header + 23), design::kTypeHeadline, t.text, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     if (!title.empty())
         c.Text(code, D2D1::RectF(nameEnd + 6, header + 1, metadataLeft, header + 24), label, t.subtext);
     const auto row = D2D1::RectF(inset, summary, right, summary + 46);
     if (points.empty()) {
         const auto change = quote.previousClose > 0 && !quote.price.empty() && quote.price != L"—" ?
-            StockAmount(std::wcstod(quote.price.c_str(), nullptr) - quote.previousClose) : L"";
+                                StockAmount(std::wcstod(quote.price.c_str(), nullptr) - quote.previousClose) :
+                                L"";
         PaintStockQuote(c, row, quote.price, change, quote.percent, quoteInk(quote.percent));
-        c.Text(stockChartLoading_ ? Tr(L"Loading chart…") : Tr(L"Chart data unavailable"),
-               D2D1::RectF(inset, top, right, bottom), design::kTypeBody, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
+        c.Text(stockChartLoading_ ? Tr(L"Loading chart…") : Tr(L"Chart data unavailable"), D2D1::RectF(inset, top, right, bottom), design::kTypeBody, t.subtext,
+               DWRITE_FONT_WEIGHT_NORMAL, 1);
         return;
     }
 
     const bool nasdaq = quote.code == L"usIXIC";
     const float volumeTop = bottom + 12, base = bottom + kVolumeHeight;
-    auto elapsed = [nasdaq](int minute) {
-        return minute - kOpenMinute - (!nasdaq && minute >= kAfternoonOpen ? kLunchGap : 0);
-    };
+    auto elapsed = [nasdaq](int minute) { return minute - kOpenMinute - (!nasdaq && minute >= kAfternoonOpen ? kLunchGap : 0); };
     auto date = stockIntraday_.date;
     std::erase(date, L'-');
     const bool sameDate = !date.empty() && quote.time.starts_with(date);
@@ -249,21 +233,17 @@ void ControlCenter::PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card)
     auto xAt = [&](int minute) { return plotStart + elapsed(minute) * step; };
 
     const auto& cursor = stockCursor_;
-    const bool inspecting = cursor.x >= left && cursor.x <= std::min(end, xAt(points.back().minute) + 3)
-        && cursor.y >= top && cursor.y <= base;
-    const auto& selected = inspecting ? *std::ranges::min_element(points, {}, [&](const auto& point) {
-        return std::abs(xAt(point.minute) - cursor.x);
-    }) : points.back();
+    const bool inspecting = cursor.x >= left && cursor.x <= std::min(end, xAt(points.back().minute) + 3) && cursor.y >= top && cursor.y <= base;
+    const auto& selected =
+        inspecting ? *std::ranges::min_element(points, {}, [&](const auto& point) { return std::abs(xAt(point.minute) - cursor.x); }) : points.back();
     const auto timestamp = stampDate + L"   " + StockClock(selected.minute);
-    c.Text(timestamp, D2D1::RectF(metadataLeft, header + 1, right, header + 24), label, t.subtext,
-           DWRITE_FONT_WEIGHT_NORMAL, 2);
+    c.Text(timestamp, D2D1::RectF(metadataLeft, header + 1, right, header + 24), label, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 2);
     const bool useQuote = !inspecting && !quote.stale && sameDate && !quote.price.empty() && quote.price != L"—";
     const auto price = useQuote ? quote.price : std::format(L"{:.2f}", selected.price);
     const double shownPrice = useQuote ? std::wcstod(price.c_str(), nullptr) : selected.price;
     const double delta = shownPrice - reference;
     const double changePercent = reference > 0 ? delta / reference * 100 : 0;
-    const auto percent = useQuote ? quote.percent : reference <= 0 ? L"—" :
-        std::abs(changePercent) < .005 ? L"0.00%" : std::format(L"{:+.2f}%", changePercent);
+    const auto percent = useQuote ? quote.percent : reference <= 0 ? L"—" : std::abs(changePercent) < .005 ? L"0.00%" : std::format(L"{:+.2f}%", changePercent);
     const auto change = reference > 0 ? StockAmount(delta) : L"";
     PaintStockQuote(c, row, price, change, percent, quoteInk(percent));
 
@@ -293,8 +273,7 @@ void ControlCenter::PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card)
     auto drawTimeTick = [&](int minute) {
         const float x = xAt(minute);
         c.Line(x, top, x, base, grid);
-        c.Text(StockClock(minute), D2D1::RectF(x - 25, base + 2, x + 25, base + kTimeAxisHeight),
-               label, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
+        c.Text(StockClock(minute), D2D1::RectF(x - 25, base + 2, x + 25, base + kTimeAxisHeight), label, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
     };
     drawTimeTick(kOpenMinute);
     if (!nasdaq && points.back().minute >= kAfternoonOpen) {
@@ -305,8 +284,7 @@ void ControlCenter::PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card)
         const float center = std::min(lunchX, right - halfLunch);
         c.Line(lunchX, top, lunchX, base, grid);
         const float clearance = halfLunch + halfTime + 6;
-        c.Text(lunch, D2D1::RectF(center - halfLunch, base + 2, center + halfLunch, base + kTimeAxisHeight),
-               label, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
+        c.Text(lunch, D2D1::RectF(center - halfLunch, base + 2, center + halfLunch, base + kTimeAxisHeight), label, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 1);
         constexpr int midMorning = (kOpenMinute + kMorningClose) / 2;
         if (center - xAt(midMorning) >= clearance)
             drawTimeTick(midMorning);
@@ -379,15 +357,15 @@ void ControlCenter::PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card)
     const auto volume = selected.volume >= 0 ? StockNumber(std::format(L"{:.0f}", selected.volume)) : L"—";
     const std::wstring volumeLabel = Tr(L"1 min vol.");
     c.Text(volumeLabel, footer, font, t.subtext);
-    c.Text(volume, D2D1::RectF(footer.left + c.TextWidth(volumeLabel, font) + 9, footer.top, footer.right, footer.bottom),
-           font, t.text, DWRITE_FONT_WEIGHT_BOLD);
+    c.Text(volume, D2D1::RectF(footer.left + c.TextWidth(volumeLabel, font) + 9, footer.top, footer.right, footer.bottom), font, t.text,
+           DWRITE_FONT_WEIGHT_BOLD);
     if (selectedAverage > 0) {
         const double fromAverage = shownPrice - selectedAverage;
         const auto amount = StockAmount(fromAverage);
         const float amountLeft = right - c.TextWidth(amount, font, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-        c.Text(Tr(index ? L"vs. mean" : L"vs. VWAP"), D2D1::RectF(footer.left, footer.top, amountLeft - 9, footer.bottom),
-               font, t.subtext, DWRITE_FONT_WEIGHT_NORMAL, 2);
+        c.Text(Tr(index ? L"vs. mean" : L"vs. VWAP"), D2D1::RectF(footer.left, footer.top, amountLeft - 9, footer.bottom), font, t.subtext,
+               DWRITE_FONT_WEIGHT_NORMAL, 2);
         c.Text(amount, footer, font, ink(fromAverage), DWRITE_FONT_WEIGHT_SEMI_BOLD, 2);
     }
 }
-}
+} // namespace atrium

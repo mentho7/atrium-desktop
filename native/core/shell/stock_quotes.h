@@ -1,11 +1,13 @@
+// Market data snapshots and intraday series used by the menu bar.
 #pragma once
+
+#include "settings.h"
 
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace atrium {
-inline constexpr std::wstring_view kStockIndices[] = {L"sh000300", L"sh000001", L"usIXIC"};
 
 namespace stock {
 inline constexpr int kOpenMinute = 570, kMorningClose = 690, kAfternoonOpen = 780;
@@ -23,7 +25,7 @@ constexpr const wchar_t* IndexLabel(std::wstring_view code)
         return L"Nasdaq Composite";
     return nullptr;
 }
-}
+} // namespace stock
 
 struct StockQuote {
     std::wstring code, name, price, percent, time;
@@ -44,7 +46,6 @@ struct StockIntraday {
 
 std::string FetchStockChart(const std::wstring& code);
 StockIntraday ParseStockChart(const std::string& bytes, const std::wstring& code);
-std::wstring StockCode(std::wstring input);
 std::vector<StockQuote> ParseStockQuotes(const std::string& bytes);
 std::vector<StockQuote> FetchStocks(const std::vector<std::wstring>& codes);
-}
+} // namespace atrium

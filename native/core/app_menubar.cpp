@@ -350,12 +350,14 @@ void ConfigureMenuBar(MenuBar& bar)
             g_app.control->CurrentPanel() == ControlCenter::Panel::Weather);
     };
     bar.onStock = [&bar](RECT anchor, RECT strip, const StockQuote& quote) {
-        TogglePanel(*g_app.control, bar, [&] {
-                        g_app.control->OpenStock(anchor, strip, quote);
-                        if (quote.stale || quote.previousClose <= 0)
-                            RefreshStocks();
-                    },
-                    g_app.control->CurrentPanel() == ControlCenter::Panel::Stock && g_app.control->StockSymbol() == quote.code);
+        TogglePanel(
+            *g_app.control, bar,
+            [&] {
+                g_app.control->OpenStock(anchor, strip, quote);
+                if (quote.stale || quote.previousClose <= 0)
+                    RefreshStocks();
+            },
+            g_app.control->CurrentPanel() == ControlCenter::Panel::Stock && g_app.control->StockSymbol() == quote.code);
     };
     bar.onStocks = [] { OpenSettings(L"stocks"); };
     bar.onNetSpeed = [&bar](RECT anchor, RECT strip) {

@@ -87,11 +87,10 @@ TEST(StockQuotes, IntradayAverageUsesSessionTurnoverAndStopsAtGaps)
 TEST(StockQuotes, IndexSymbolsAndNasdaqTimestamp)
 {
     const auto fields = std::string(27, '~');
-    const auto quotes = ParseStockQuotes(
-        "v_sh000300=\"1~CSI 300~000300~3946.72" + fields + "20261223120000~-9.83~-0.25\";\n" +
-        "v_sh000001=\"1~SSE Composite~000001~3591.56" + fields + "20261223120000~-11.50~-0.32\";\n" +
-        "v_usIXIC=\"200~Nasdaq Composite~.IXIC~24745.98" + fields + "2026-12-22 17:15:59~-271.30~-1.08\";\n" +
-        "v_usNDX=\"200~Nasdaq 100~.NDX~24000" + fields + "2026-12-22 17:15:59~20~0.08\";");
+    const auto quotes =
+        ParseStockQuotes("v_sh000300=\"1~CSI 300~000300~3946.72" + fields + "20261223120000~-9.83~-0.25\";\n" + "v_sh000001=\"1~SSE Composite~000001~3591.56" +
+                         fields + "20261223120000~-11.50~-0.32\";\n" + "v_usIXIC=\"200~Nasdaq Composite~.IXIC~24745.98" + fields +
+                         "2026-12-22 17:15:59~-271.30~-1.08\";\n" + "v_usNDX=\"200~Nasdaq 100~.NDX~24000" + fields + "2026-12-22 17:15:59~20~0.08\";");
     ASSERT_EQ(quotes.size(), 3u);
     EXPECT_EQ(quotes[0].code, L"sh000300");
     EXPECT_EQ(quotes[0].price, L"3946.72");

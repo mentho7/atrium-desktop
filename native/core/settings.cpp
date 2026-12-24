@@ -1,5 +1,4 @@
 #include "settings.h"
-#include "shell/stock_quotes.h"
 
 #include "localization_format.h"
 #include "win32_path.h"
@@ -20,6 +19,25 @@
 namespace json = winrt::Windows::Data::Json;
 
 namespace atrium {
+
+std::wstring StockCode(std::wstring input)
+{
+    if (input.size() != 6 && input.size() != 8)
+        return {};
+    const auto digits = input.substr(input.size() - 6);
+    if (digits.find_first_not_of(L"0123456789") != std::wstring::npos)
+        return {};
+    std::wstring market;
+    if (digits.starts_with(L"60") || digits.starts_with(L"688") || digits.starts_with(L"689"))
+        market = L"sh";
+    else if (digits.starts_with(L"00") || digits.starts_with(L"30"))
+        market = L"sz";
+    else if (digits.starts_with(L"920") || digits.front() == L'8' || digits.front() == L'4')
+        market = L"bj";
+    if (market.empty() || (input.size() == 8 && _wcsnicmp(input.c_str(), market.c_str(), 2) != 0))
+        return {};
+    return market + digits;
+}
 
 namespace {
 

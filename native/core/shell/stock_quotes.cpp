@@ -1,5 +1,4 @@
 #include "stock_quotes.h"
-#include "utf8_util.h"
 
 #include <windows.h>
 #include <winhttp.h>
@@ -13,25 +12,6 @@
 #include <string_view>
 
 namespace atrium {
-std::wstring StockCode(std::wstring input)
-{
-    if (input.size() != 6 && input.size() != 8)
-        return {};
-    const auto digits = input.substr(input.size() - 6);
-    if (digits.find_first_not_of(L"0123456789") != std::wstring::npos)
-        return {};
-    std::wstring market;
-    if (digits.starts_with(L"60") || digits.starts_with(L"688") || digits.starts_with(L"689"))
-        market = L"sh";
-    else if (digits.starts_with(L"00") || digits.starts_with(L"30"))
-        market = L"sz";
-    else if (digits.starts_with(L"920") || digits.front() == L'8' || digits.front() == L'4')
-        market = L"bj";
-    if (market.empty() || (input.size() == 8 && _wcsnicmp(input.c_str(), market.c_str(), 2) != 0))
-        return {};
-    return market + digits;
-}
-
 namespace {
 bool IsQuoteSymbol(const std::wstring& code)
 {
@@ -82,8 +62,8 @@ struct MarketConnection {
 
 std::string MarketConnection::Get(const std::wstring& path) const
 {
-    HttpHandle request(WinHttpOpenRequest(handle.get(), L"GET", path.c_str(), nullptr, nullptr, nullptr,
-                                          WINHTTP_FLAG_SECURE | WINHTTP_FLAG_REFRESH), WinHttpCloseHandle);
+    HttpHandle request(WinHttpOpenRequest(handle.get(), L"GET", path.c_str(), nullptr, nullptr, nullptr, WINHTTP_FLAG_SECURE | WINHTTP_FLAG_REFRESH),
+                       WinHttpCloseHandle);
     DWORD status{}, size = sizeof(status);
     if (!request || !WinHttpSendRequest(request.get(), nullptr, 0, nullptr, 0, 0, 0) || !WinHttpReceiveResponse(request.get(), nullptr) ||
         !WinHttpQueryHeaders(request.get(), WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, nullptr, &status, &size, nullptr) || status != 200)
@@ -107,7 +87,7 @@ StockIntraday ParseSinaIntraday(const std::string& bytes, const std::wstring& co
     namespace json = winrt::Windows::Data::Json;
     if (bytes.empty())
         return {};
-    const auto body = Utf8ToWide(bytes);
+    const auto body = winrt::to_hstring(bytes);
     json::JsonArray rows{nullptr};
     if (nasdaq) {
         json::JsonArray::TryParse(body, rows);
@@ -135,7 +115,7 @@ StockIntraday ParseSinaIntraday(const std::string& bytes, const std::wstring& co
             (!nasdaq && marketMinute > stock::kMorningClose && marketMinute < stock::kAfternoonOpen))
             continue;
         double price{};
-        if (!Number(WideToUtf8(values.GetNamedString(nasdaq ? L"c" : L"close", L"")), price) || price <= 0)
+        if (!Number(winrt::to_string(values.GetNamedString(nasdaq ? L"c" : L"close", L"")), price) || price <= 0)
             continue;
         const auto date = time.substr(0, 10);
         if (date < chart.date)
@@ -145,7 +125,7 @@ StockIntraday ParseSinaIntraday(const std::string& bytes, const std::wstring& co
             chart.points.clear();
         }
         auto quantity = [&](const wchar_t* key) {
-            const auto text = WideToUtf8(values.GetNamedString(key, L""));
+            const auto text = winrt::to_string(values.GetNamedString(key, L""));
             double value{};
             const auto end = text.data() + text.size();
             const auto parsed = std::from_chars(text.data(), end, value);
@@ -172,7 +152,7 @@ StockIntraday ParseSinaIntraday(const std::string& bytes, const std::wstring& co
     return chart;
 }
 
-}
+} // namespace
 
 std::vector<StockQuote> ParseStockQuotes(const std::string& bytes)
 {
@@ -218,7 +198,10 @@ std::vector<StockQuote> ParseStockQuotes(const std::string& bytes)
         if (!Number(fields[4], previousClose) || previousClose <= 0)
             previousClose = 0;
         quotes.push_back({code, name, price ? std::format(L"{:.2f}", price) : L"—",
-                          !price ? L"—" : change == 0 ? L"0.00%" : std::format(L"{:+.2f}%", change), time, false, previousClose});
+                          !price      ? L"—" :
+                          change == 0 ? L"0.00%" :
+                                        std::format(L"{:+.2f}%", change),
+                          time, false, previousClose});
     }
     return quotes;
 }
@@ -256,9 +239,8 @@ std::string FetchStockChart(const std::wstring& code)
     MarketConnection connection(nasdaq ? L"stock.finance.sina.com.cn" : L"quotes.sina.cn");
     if (!connection.handle)
         return {};
-    const std::wstring path = nasdaq
-        ? L"/usstock/api/json_v2.php/US_MinKService.getMinK?symbol=.ixic&type=1"
-        : L"/cn/api/openapi.php/CN_MarketDataService.getKLineData?symbol=" + code + L"&scale=1&ma=no&datalen=500";
+    const std::wstring path = nasdaq ? L"/usstock/api/json_v2.php/US_MinKService.getMinK?symbol=.ixic&type=1" :
+                                       L"/cn/api/openapi.php/CN_MarketDataService.getKLineData?symbol=" + code + L"&scale=1&ma=no&datalen=500";
     return connection.Get(path);
 }
 
@@ -270,4 +252,4 @@ StockIntraday ParseStockChart(const std::string& bytes, const std::wstring& code
         return {};
     }
 }
-}
+} // namespace atrium
