@@ -61,6 +61,46 @@
         <StackPanel x:Name="MenuBarMonitorTiles" x:FieldModifier="internal">
             <Border Height="1" Background="{ThemeResource SeparatorBrush}" Margin="0,0,0,16" />
             <TextBlock Text="System monitor" Style="{StaticResource SectionStyle}" />
+            <local:ToggleTile x:Name="StocksSwitch" x:FieldModifier="internal" Tag="stocks" Title="Stocks" SwitchName="Stocks" Flat="True" />
+            <StackPanel x:Name="StockSettings" x:FieldModifier="internal" Visibility="Collapsed">
+                <StackPanel Style="{StaticResource FlatRowStyle}">
+                    <TextBlock Text="Stock display" Style="{StaticResource RowTitleStyle}" />
+                    <StackPanel x:Name="StockFields" x:FieldModifier="internal">
+                        <CheckBox Tag="name" Content="Stock name" />
+                        <CheckBox Tag="code" Content="Stock code" />
+                        <CheckBox Tag="price" Content="Last price" />
+                        <CheckBox Tag="change" Content="Percentage change" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Style="{StaticResource FlatRowStyle}">
+                    <TextBlock Text="Market indices" Style="{StaticResource RowTitleStyle}" />
+                    <StackPanel x:Name="StockIndices" x:FieldModifier="internal">
+                        <CheckBox Tag="sh000300" Content="CSI 300" />
+                        <CheckBox Tag="sh000001" Content="SSE Composite" />
+                        <CheckBox Tag="usIXIC" Content="Nasdaq Composite" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="StockIntervalRow" x:FieldModifier="internal" />
+                <StackPanel Style="{StaticResource FlatRowStyle}">
+                    <TextBlock Text="Watchlist" Style="{StaticResource RowTitleStyle}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="StockInput" x:FieldModifier="internal" PlaceholderText="A-share code"
+                                 AutomationProperties.Name="A-share code" MaxLength="8" />
+                        <Button x:Name="StockAdd" x:FieldModifier="internal" Grid.Column="1" Content="Add"
+                                Style="{StaticResource PrimaryButtonStyle}" />
+                    </Grid>
+                    <TextBlock x:Name="StockMessage" x:FieldModifier="internal" Style="{StaticResource RowNoteStyle}"
+                               Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel x:Name="StockRows" x:FieldModifier="internal" />
+                    <Button x:Name="StockRefresh" x:FieldModifier="internal" Content="Refresh now" />
+                    <TextBlock x:Name="StockStatus" x:FieldModifier="internal" Style="{StaticResource RowNoteStyle}"
+                               Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </StackPanel>
             <local:ToggleTile Tag="netspeed" Title="Network speed" SwitchName="Network speed" Flat="True"
                               Note="Show live upload and download rates on the menu bar." />
             <local:ToggleTile Tag="sysmon" Title="CPU, GPU and memory" SwitchName="CPU, GPU and memory" Flat="True"

@@ -105,7 +105,7 @@ void ControlCenter::PaintPage(Canvas& c, const Theme& t, Page page)
         PaintMain(c, t);
         return;
     }
-    const D2D1_RECT_F card = D2D1::RectF(0, 0, kW, HeightOf(page));
+    const D2D1_RECT_F card = D2D1::RectF(0, 0, page == Page::Stock ? control::kStockW : kW, HeightOf(page));
     if (c.panel)
         c.Fill(card, radius_, t.panel);
     if (page == Page::Wifi)
@@ -122,6 +122,8 @@ void ControlCenter::PaintPage(Canvas& c, const Theme& t, Page page)
         PaintWeather(c, t, card);
     else if (page == Page::Network)
         PaintNetwork(c, t, card);
+    else if (page == Page::Stock)
+        PaintStock(c, t, card);
     else if (page == Page::System)
         PaintSystem(c, t, card);
     else if (page == Page::Battery)
@@ -143,7 +145,7 @@ std::vector<ShapeDip> ControlCenter::InitialShapes(const RECT& r) const
         const float anchorY = (float(anchor_.top) + float(anchor_.bottom - anchor_.top) * 0.5f - float(r.top)) / scale;
         top = std::clamp(anchorY - h * 0.5f, 0.f, std::max(0.f, winH - h));
     }
-    const D2D1_RECT_F card = D2D1::RectF(0, top, kW, top + h);
+    const D2D1_RECT_F card = D2D1::RectF(0, top, page_ == Page::Stock ? control::kStockW : kW, top + h);
     if (page_ != Page::Main)
         return {{card, radius_}};
     std::vector<ShapeDip> shapes;
@@ -202,7 +204,7 @@ void ControlCenter::Paint(Canvas& c)
         const float anchorY = (float(anchor_.top) + float(anchor_.bottom - anchor_.top) * 0.5f - float(surface_.Rect().top)) / std::max(c.scale, 0.01f);
         top = std::clamp(anchorY - shownH_ * 0.5f, 0.f, std::max(0.f, winH - shownH_));
     }
-    const D2D1_RECT_F card = D2D1::RectF(0, top, kW, top + shownH_);
+    const D2D1_RECT_F card = D2D1::RectF(0, top, page_ == Page::Stock ? control::kStockW : kW, top + shownH_);
     cardTop_ = card.top;
 
     std::vector<ShapeDip> shapes;

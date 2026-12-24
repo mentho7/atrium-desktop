@@ -116,6 +116,27 @@ var visibleOff = BarSettings.FromJson(JsonNode.Parse("""{"barReserve":false,"bar
 Require(new BarSettings().BarReserve && new BarSettings().BarFullscreenHide && !visibleOff.BarReserve && !visibleOff.BarFullscreenHide &&
         BarSettings.FromJson(visibleOff.ToJson(), new()) is { BarReserve: false, BarFullscreenHide: false } && !new BarSettings().SameAs(visibleOff),
     "The always-shown bar keeps room and hides for full-screen apps by default; both off survive a round trip and mark the settings dirty.");
+var snapshots = new Dictionary<string, StockPreview>();
+string Snapshot(string price, string time) => $"v_sz000001=\"51~银行~000001~{price}{new string('~', 27)}{time}~0.08~0.67\";";
+StockPreview.Parse(Snapshot("12", "20261223110842") + Snapshot("10", "20261223110841") +
+    Snapshot("11", "20261323110842") + Snapshot("1e9", "20261223110843"), ["sz000001"], snapshots);
+Require(snapshots.Count == 1 && snapshots["sz000001"] is { Price: "12.00", Change: "+0.67%" },
+    "Stock previews keep the latest valid snapshot.");
+Require(new BarSettings() is { StockCodes.Count: 0, StockRefreshSeconds: 5 }, "Empty watchlist with five-second polling.");
+var stockDisplay = BarSettings.FromJson(JsonNode.Parse("""
+    {"stockFields":["change","price","code","code","unknown"],"stockIndices":["usIXIC"," sh000300 ","usIXIC","sh600519"]}
+    """)!.AsObject(), new());
+Require(stockDisplay.StockFields.SequenceEqual(["code", "price", "change"]) && stockDisplay.StockIndices.SequenceEqual(["sh000300", "usIXIC"]),
+    "Stock display choices are deduplicated, filtered and ordered.");
+Require(BarSettings.FromJson(new JsonObject { ["stockFields"] = new JsonArray() }, new()).StockFields.SequenceEqual(["name", "change"]),
+    "At least one stock field is shown, with a default for empty settings.");
+Require(stockDisplay.Clone().SameAs(stockDisplay) && BarSettings.FromJson(stockDisplay.ToJson(), new()).SameAs(stockDisplay),
+    "Stock display choices survive copies and JSON round trips.");
+foreach (int seconds in new[] { 5, 30, 60, 300 })
+{
+    var stocks = new BarSettings { StockCodes = ["sz000001", "sh600519", "bj920002"], StockRefreshSeconds = seconds };
+    Require(BarSettings.FromJson(stocks.ToJson(), new()).SameAs(stocks), "Stock order and refresh interval round trip.");
+}
 var menuBarFsOff = BarSettings.FromJson(JsonNode.Parse("""{"menuBarFullscreenHide":false}""")!.AsObject(), new());
 Require(new BarSettings().MenuBarFullscreenHide && !menuBarFsOff.MenuBarFullscreenHide &&
         BarSettings.FromJson(menuBarFsOff.ToJson(), new()) is { MenuBarFullscreenHide: false } && !new BarSettings().SameAs(menuBarFsOff),
@@ -567,6 +588,10 @@ var altBaseSettings = BarSettings.FromJson(altBase, new());
 
 var cases = new List<(string Label, JsonObject? BaseObj, BarSettings BaseSettings, JsonObject? PatchObj, string? RawPatch)>
 {
+    ("stocks:normalize", null, new(), JsonNode.Parse("""
+        {"menuBarItems":["stocks"],"stockCodes":[" 000001 ","sz000001","SH600519","bj920002","sh000001","bad"],"stockRefreshSeconds":30,
+         "stockFields":["change","price","code","code","unknown"],"stockIndices":["usIXIC"," sh000300 ","usIXIC","sh600519"]}
+        """)!.AsObject(), null),
     ("keys:populated", null, new(), JsonNode.Parse("""{"startSize":"medium","startIcon":"medium","pins":[],"displays":[]}""")!.AsObject(), null),
     ("empty:default", null, new(), new(), null), ("empty:alt", altBase, altBaseSettings, new(), null),
     ("v1:migration", null, new(), JsonNode.Parse("""{"version":1,"notifyListener":false}""")!.AsObject(), null),

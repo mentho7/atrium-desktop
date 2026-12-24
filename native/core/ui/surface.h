@@ -104,6 +104,7 @@ public:
     void Crescent(float cx, float cy, float radius, float dx, float dy, float cut, D2D1_COLOR_F c);
     // A filled polygon; `round` > 0 rounds its corners, growing it by that much on every side.
     void Polygon(std::span<const D2D1_POINT_2F> points, D2D1_COLOR_F c, float round = 0);
+    void Polygon(std::span<const D2D1_POINT_2F> points, D2D1_COLOR_F c, float round, std::optional<D2D1_COLOR_F> bottomColor);
     // A circular arc with round ends, clockwise from a0 to a1 (degrees from the right, y down).
     void Arc(float cx, float cy, float radius, float a0, float a1, D2D1_COLOR_F c, float width);
     // Text in `r`; align: 0 left, 1 centre, 2 right. One line, trimmed with an ellipsis unless wrap.

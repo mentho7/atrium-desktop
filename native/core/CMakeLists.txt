@@ -158,6 +158,7 @@ add_library(atrium_core_lib STATIC
     ui/genie_minimize.cpp
     ui/glass_menu.cpp
     ui/kit.cpp
+    shell/stock_quotes.cpp
     ui/menu_bar.cpp
     ui/menu_bar_paint.cpp
     ui/ime_bubble.cpp
@@ -205,6 +206,7 @@ add_library(atrium_core_lib STATIC
     shell/app_usage.cpp
     shell/battery_info.cpp
     ui/control_system.cpp
+    ui/control_stock.cpp
     ui/control_studio.cpp
     shell/studio_effects.cpp
     shell/logon_task.cpp
@@ -249,7 +251,7 @@ target_link_libraries(atrium_core_lib PUBLIC
 # Media Foundation is not on every Windows (the N editions): only loaded for the camera's effects.
 target_link_options(atrium_core_lib PUBLIC /DELAYLOAD:mfplat.dll /DELAYLOAD:mf.dll)
 
-add_executable(atrium_core WIN32 main.cpp app_launch.cpp app_runtime.cpp app_bars.cpp app_menubar.cpp app_handlers.cpp core.rc core.manifest)
+add_executable(atrium_core WIN32 main.cpp app_launch.cpp app_runtime.cpp app_bars.cpp app_menubar.cpp app_stocks.cpp app_handlers.cpp core.rc core.manifest)
 # build/win-x64/<Config>/Atrium.exe
 set_target_properties(atrium_core PROPERTIES OUTPUT_NAME "Atrium" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 # The interface face (D40) next to the exe, as in the package.

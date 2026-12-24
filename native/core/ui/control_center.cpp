@@ -131,6 +131,8 @@ float ControlCenter::PageHeight(Page page) const
     }
     if (page == Page::Network)
         return kHeader + (network_.linked ? kNetBodyH : kNetEmptyH) + kFooter + design::kSpaceS;
+    if (page == Page::Stock)
+        return StockHeight();
     if (page == Page::System)
         return SystemHeight();
     if (page == Page::Battery)
@@ -170,7 +172,10 @@ float ControlCenter::MaxHeight() const
                      kHeader + float(kListRows) * kRowH + kSection + kModeH + kFooter + 6});
 }
 
-D2D1_SIZE_F ControlCenter::Size() const { return D2D1::SizeF(kW, MaxHeight()); }
+D2D1_SIZE_F ControlCenter::Size() const
+{
+    return D2D1::SizeF(page_ == Page::Stock ? control::kStockW : kW, MaxHeight());
+}
 
 std::vector<ShapeDip> ControlCenter::MainShapes() const
 {
@@ -216,6 +221,7 @@ void ControlCenter::Open(RECT anchor, RECT bar, Panel panel)
                         panel == Panel::Weather   ? Page::Weather :
                         panel == Panel::Network   ? Page::Network :
                         panel == Panel::System    ? Page::System :
+                        panel == Panel::Stock     ? Page::Stock :
                         panel == Panel::Battery   ? Page::Battery :
                                                     Page::Main;
     wifiOpen_.clear(), wifiKey_.clear(), wifiError_.clear();
@@ -897,6 +903,11 @@ bool ControlCenter::HandleMouseMove(WPARAM w, POINT pt)
         TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, surface_.Hwnd(), 0};
         tracking_ = TrackMouseEvent(&tme) != FALSE;
     }
+    if (page_ == Page::Stock) {
+        stockCursor_ = {float(pt.x) / surface_.Scale(), float(pt.y) / surface_.Scale() - cardTop_};
+        surface_.Invalidate();
+        return true;
+    }
     if (dragging_.empty() && pressed_ == L"mute" && status_.audio && (w & MK_LBUTTON) && std::abs(pt.x - downX_) > int(4 * surface_.Scale()))
         pressed_ = dragging_ = L"slider";
     if (!dragging_.empty() && (w & MK_LBUTTON)) {
@@ -985,6 +996,10 @@ bool ControlCenter::Message(UINT m, WPARAM w, LPARAM l, LRESULT& /*result*/)
             Close();
         return false;
     case WM_TIMER:
+        if (w == kStockChartTimer) {
+            PollStockChart();
+            return true;
+        }
         if (w == kCaretTimer) {
             caretOn_ = !caretOn_;
             surface_.Invalidate();
@@ -1007,6 +1022,7 @@ bool ControlCenter::Message(UINT m, WPARAM w, LPARAM l, LRESULT& /*result*/)
         return true;
     case WM_MOUSEMOVE: return HandleMouseMove(w, pt);
     case WM_MOUSELEAVE:
+        stockCursor_ = {-1, -1};
         tracking_ = false;
         if (dragging_.empty())
             hover_.clear(), pressed_.clear();

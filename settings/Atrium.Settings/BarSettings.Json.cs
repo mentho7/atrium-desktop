@@ -189,6 +189,10 @@ internal sealed partial class BarSettings
         o["folderStackFiles"] = ToStringArray(FolderStackFiles);
         o["controlRows"] = ToStringArray(ControlRows);
         o["controlButtonSize"] = (double)ControlButtonSize; // as the other numbers: read back as a double in memory too
+        o["stockCodes"] = ToStringArray(StockCodes);
+        o["stockFields"] = ToStringArray(StockFields);
+        o["stockIndices"] = ToStringArray(StockIndices);
+        o["stockRefreshSeconds"] = (double)StockRefreshSeconds;
         o["menuBarItems"] = ToStringArray(MenuBarItems);
         if (StartSize.Length > 0)
             o["startSize"] = StartSize;
@@ -489,6 +493,13 @@ internal sealed partial class BarSettings
         s.MenuBarMonochrome = Flag("menuBarMonochrome", f.MenuBarMonochrome);
         string menuBarStyle = Str("menuBarStyle", f.MenuBarStyle);
         s.MenuBarStyle = menuBarStyle is "dark" or "transparent" or "system" ? menuBarStyle : "light";
+        s.StockCodes = [.. ReadStringArray(o, "stockCodes", f.StockCodes).Select(StockSymbol).OfType<string>().Distinct()];
+        var stockFields = ReadStringArray(o, "stockFields", f.StockFields);
+        s.StockFields = [.. StockFieldIds.Where(stockFields.Contains)];
+        if (s.StockFields.Count == 0) s.StockFields = ["name", "change"];
+        var stockIndices = ReadStringArray(o, "stockIndices", f.StockIndices);
+        s.StockIndices = [.. StockIndexIds.Where(stockIndices.Contains)];
+        s.StockRefreshSeconds = Num("stockRefreshSeconds", f.StockRefreshSeconds) switch { 30 => 30, 60 => 60, 300 => 300, _ => 5 };
         var menuBarItems = ReadStringArray(o, "menuBarItems", f.MenuBarItems);
         s.MenuBarItems = [.. MenuBarItemIds.Where(id => MenuBarFixedItemIds.Contains(id) || menuBarItems.Contains(id))];
         double rawButton = o?["controlButtonSize"] is JsonValue bv && bv.TryGetValue(out double bx) && double.IsFinite(bx) ? bx : f.ControlButtonSize;
@@ -509,6 +520,22 @@ internal sealed partial class BarSettings
         s.MenuBarAppsRunningOnly = Flag("menuBarAppsRunningOnly", f.MenuBarAppsRunningOnly);
         s.Clamp();
         return s;
+    }
+
+    internal static string? StockSymbol(string input)
+    {
+        if (input.Length is not (6 or 8)) return null;
+        string digits = input[^6..];
+        if (!digits.All(char.IsAsciiDigit)) return null;
+        string? market = digits switch
+        {
+            _ when digits.StartsWith("60") || digits.StartsWith("688") || digits.StartsWith("689") => "sh",
+            _ when digits.StartsWith("00") || digits.StartsWith("30") => "sz",
+            _ when digits.StartsWith("920") || digits[0] is '4' or '8' => "bj",
+            _ => null
+        };
+        if (market == null || (input.Length == 8 && !input.StartsWith(market, StringComparison.OrdinalIgnoreCase))) return null;
+        return market + digits;
     }
 
     private static List<string> ReadStringArray(JsonObject? o, string key, List<string>? fallback, int maxCount = int.MaxValue)

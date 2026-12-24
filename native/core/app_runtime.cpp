@@ -820,6 +820,7 @@ void ShutdownApp(HANDLE mutex, std::thread& startupThread)
     g_app.preview->Close();
     g_app.activeMenuBar = nullptr;
     g_app.secondaryMenuBars.clear();
+    SyncStocks({}, false);
     g_app.menuBar.reset();
     std::vector<Bar*> stopBars;
     ForBars([&](Bar& bar) {

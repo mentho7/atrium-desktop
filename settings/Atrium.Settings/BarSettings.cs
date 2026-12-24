@@ -128,13 +128,19 @@ internal sealed partial class BarSettings
     // The menu bar's entries, in this order; kMenuBarItems in native/core/settings.h. The fixed ones are always on it; optional monitors default off.
     public static readonly string[] MenuBarItemIds =
     [
-        "atrium", "settings", "files", "lyrics", "sysmon", "netspeed", "tray", "ime", "weather", "bluetooth", "battery", "network", "spotlight", "control",
+        "atrium", "settings", "files", "lyrics", "stocks", "sysmon", "netspeed", "tray", "ime", "weather", "bluetooth", "battery", "network", "spotlight", "control",
         "nowplaying", "clock",
     ];
     public static readonly string[] MenuBarDefaultItemIds =
         ["atrium", "settings", "files", "tray", "ime", "weather", "bluetooth", "battery", "network", "spotlight", "control", "nowplaying", "clock"];
     public static readonly string[] MenuBarFixedItemIds = ["weather", "bluetooth", "battery", "network"];
     public List<string> MenuBarItems { get; set; } = [.. MenuBarDefaultItemIds];
+    public List<string> StockCodes { get; set; } = [];
+    internal static readonly string[] StockFieldIds = ["name", "code", "price", "change"];
+    internal static readonly string[] StockIndexIds = ["sh000300", "sh000001", "usIXIC"];
+    public List<string> StockFields { get; set; } = ["name", "change"];
+    public List<string> StockIndices { get; set; } = [];
+    public int StockRefreshSeconds { get; set; } = 5;
     public const int MaxMenuBarApps = 16;
     public List<PinnedApp> MenuBarApps { get; set; } = []; // apps kept on the menu bar, left of its entries
     public bool MenuBarAppsRunningOnly { get; set; } // on: a kept app only while it has a live tray icon; off: always shown as a shortcut
@@ -296,6 +302,9 @@ internal sealed partial class BarSettings
         copy.FolderStacks = [.. FolderStacks];
         copy.FolderStackFiles = [.. FolderStackFiles];
         copy.ControlRows = [.. ControlRows];
+        copy.StockCodes = [.. StockCodes];
+        copy.StockFields = [.. StockFields];
+        copy.StockIndices = [.. StockIndices];
         copy.MenuBarItems = [.. MenuBarItems];
         copy.MenuBarApps = [.. MenuBarApps];
         return copy;
@@ -343,6 +352,8 @@ internal sealed partial class BarSettings
         BarEdge == o.BarEdge && StatusStyle == o.StatusStyle && MenuBar == o.MenuBar && MenuBarStyle == o.MenuBarStyle &&
         MenuBarAutoHide == o.MenuBarAutoHide && MenuBarDodge == o.MenuBarDodge && MenuBarFullscreenHide == o.MenuBarFullscreenHide &&
         MenuBarMonochrome == o.MenuBarMonochrome && MenuBarItems.SequenceEqual(o.MenuBarItems) && MenuBarApps.SequenceEqual(o.MenuBarApps) &&
+        StockCodes.SequenceEqual(o.StockCodes) && StockFields.SequenceEqual(o.StockFields) &&
+        StockIndices.SequenceEqual(o.StockIndices) && StockRefreshSeconds == o.StockRefreshSeconds &&
         MenuBarAppsRunningOnly == o.MenuBarAppsRunningOnly &&
         ControlRows.SequenceEqual(o.ControlRows) && ControlButtonSize == o.ControlButtonSize && NotifyTimeout == o.NotifyTimeout &&
         NotifyAlways == o.NotifyAlways &&

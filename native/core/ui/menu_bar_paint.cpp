@@ -445,6 +445,86 @@ void MenuBar::LayoutStatusEntries(float& r)
     LayoutMonitors(r);
 }
 
+void MenuBar::SetStocks(const std::vector<StockQuote>& stocks, const std::vector<std::wstring>& fields)
+{
+    if (stocks_ == stocks && stockFields_ == fields)
+        return;
+    stocks_ = stocks;
+    stockFields_ = fields;
+    if (on_ && Shows(L"stocks")) {
+        Layout();
+        surface_.Invalidate();
+    }
+}
+
+void MenuBar::LayoutStocks(float left, float& right)
+{
+    stockRuns_.clear();
+    if (!Shows(L"stocks"))
+        return;
+    const float available = right - left;
+    auto width = [&](const std::wstring& value) { return std::ceil(TextWidth(value, false)); };
+    std::vector<std::pair<std::wstring, float>> entries;
+    auto addSettings = [&](std::wstring label, float space) {
+        const float advance = width(label);
+        if (advance + 2 * kPad <= space) {
+            entries.emplace_back(L"#stocks", advance);
+            stockRuns_[L"#stocks"].push_back({std::move(label), advance, 0});
+        }
+    };
+    if (stocks_.empty())
+        addSettings(Tr(L"Stocks"), available);
+    float total = 0;
+    const auto showsField = [&](std::wstring_view field) { return std::ranges::find(stockFields_, field) != stockFields_.end(); };
+    const bool showName = showsField(L"name"), showCode = showsField(L"code"), showChange = showsField(L"change");
+    const bool showPrice = showsField(L"price");
+    for (size_t i = 0; i < stocks_.size(); ++i) {
+        const auto& q = stocks_[i];
+        const auto label = stock::IndexLabel(q.code);
+        const auto indexName = label ? Tr(label) : nullptr;
+        const auto code = q.code.substr(2);
+        std::array<std::wstring, 4> values;
+        if (indexName)
+            values[0] = indexName;
+        else if (showName)
+            values[0] = q.name.empty() ? (showCode ? L"" : code) : q.name;
+        if (!indexName && showCode)
+            values[1] = code;
+        if (indexName || showPrice)
+            values[2] = q.price;
+        if (indexName || showChange)
+            values[3] = q.percent;
+
+        constexpr float fieldGap = 6;
+        std::vector<StockRun> runs;
+        float content = 0;
+        const int direction = q.stale ? 0 : q.percent.starts_with(L"+") ? 1 : q.percent.starts_with(L"-") ? -1 : 0;
+        for (const auto& value : values) {
+            if (value.empty())
+                continue;
+            if (!runs.empty()) {
+                runs.back().width += fieldGap;
+                content += fieldGap;
+            }
+            const float advance = width(value);
+            content += advance;
+            runs.push_back({value, advance, &value == &values.back() ? direction : 0});
+        }
+        const auto remaining = stocks_.size() - i;
+        const float tail = remaining > 1 ? 2 * kPad + width(L"+" + std::to_wstring(remaining - 1)) : 0;
+        if (total + content + 2 * kPad + tail > available) {
+            addSettings(L"+" + std::to_wstring(remaining), available - total);
+            break;
+        }
+        auto key = L"#stock:" + q.code;
+        entries.emplace_back(key, content);
+        stockRuns_.emplace(std::move(key), std::move(runs));
+        total += content + 2 * kPad;
+    }
+    for (auto it = entries.rbegin(); it != entries.rend(); ++it)
+        PlaceEntry(right, it->first, it->second);
+}
+
 void MenuBar::LayoutKeptApps(float& r)
 {
     std::vector<int> order;
@@ -505,6 +585,7 @@ void MenuBar::Layout()
     float r = w - kEdge;
     LayoutStatusEntries(r);
     LayoutKeptApps(r);
+    LayoutStocks(x, r);
     LayoutLyrics(x, r);
 
     hover_ = FindItemIndex(hoverKey);
@@ -1062,6 +1143,13 @@ void MenuBar::PaintEntry(Canvas& c, const Item& it, D2D1_COLOR_F ink)
         text(Percent(status_), left, it.text, ink);
     } else if (it.key == L"#tray") { // the bar's tray entry, pointing down to its panel
         PaintIcon(c, Icon::ChevronDown, cx, ink);
+    } else if (const auto stock = stockRuns_.find(it.key); stock != stockRuns_.end()) {
+        float x = left;
+        for (const auto& run : stock->second) {
+            auto color = run.direction > 0 ? D2D1::ColorF(0xf04444) : run.direction < 0 ? D2D1::ColorF(0x08b77a) : ink;
+            EntryText(c, run.text, x, run.width, color);
+            x += run.width;
+        }
     } else if (it.key == L"#netspeed") {
         PaintNetSpeed(c, it, ink);
     } else if (it.key == L"#sysmon") {
@@ -1314,6 +1402,12 @@ void MenuBar::Press(int index)
         onSpotlight();
     else if (key == L"#weather" && onWeather)
         onWeather(anchor, rect_);
+    else if (key.starts_with(L"#stock:") && onStock) {
+        const auto quote = std::ranges::find(stocks_, key.substr(7), &StockQuote::code);
+        if (quote != stocks_.end())
+            onStock(anchor, rect_, *quote);
+    } else if (key == L"#stocks" && onStocks)
+        onStocks();
     else if (key == L"#netspeed" && onNetSpeed)
         onNetSpeed(anchor, rect_);
     else if (key == L"#battery" && onBattery)

@@ -553,6 +553,8 @@ internal sealed partial class CoreClient : IDisposable
     public async Task<bool> QuitCoreAsync() =>
         (await RequestAsync(new JsonObject { ["op"] = "quit" }))?["op"]?.GetValue<string>() == "ok";
 
+    public Task RefreshStocksAsync() => RequestAsync(new JsonObject { ["op"] = "refresh-stocks" });
+
     // Puts a desktop widget in the first free place of a display ("clock", "medium"); null on success.
     public Task<string?> AddWidgetAsync(string kind, string size, string display) =>
         WidgetAsync(new JsonObject { ["op"] = "add-widget", ["kind"] = kind, ["size"] = size, ["options"] = new JsonObject { ["display"] = display } });

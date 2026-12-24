@@ -31,6 +31,8 @@ public partial class App : Application
     [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr hMem);
     internal const string WindowProp = "Atrium.Settings.Window";
     internal const uint OpenPageMessage = 0x8000 + 31;
+    internal const int MenuBarPage = 18;
+    internal const int StockSettingsTarget = int.MaxValue;
     internal const uint CloseForUninstallMessage = 0x8000 + 32;
     internal const uint QuitFromMenuMessage = 0x8000 + 33;
 
@@ -166,7 +168,8 @@ public partial class App : Application
             "nowplaying" => 15,
             "stacks" => 16,
             "launchpad" => 17,
-            "menubar" => 18,
+            "menubar" => MenuBarPage,
+            "stocks" => StockSettingsTarget,
             "spotlight" => 19,
             "sidebar" => 20,
             "icons" => 21,

@@ -301,6 +301,12 @@ void Canvas::Crescent(float cx, float cy, float radius, float dx, float dy, floa
 
 void Canvas::Polygon(std::span<const D2D1_POINT_2F> points, D2D1_COLOR_F c, float round)
 {
+    Polygon(points, c, round, std::nullopt);
+}
+
+void Canvas::Polygon(std::span<const D2D1_POINT_2F> points, D2D1_COLOR_F c, float round,
+                     std::optional<D2D1_COLOR_F> bottomColor)
+{
     if (points.size() < 3)
         return;
     D2D1_RECT_F bounds = D2D1::RectF(points[0].x, points[0].y, points[0].x, points[0].y);
@@ -324,7 +330,18 @@ void Canvas::Polygon(std::span<const D2D1_POINT_2F> points, D2D1_COLOR_F c, floa
     sink->EndFigure(D2D1_FIGURE_END_CLOSED);
     if (FAILED(sink->Close()))
         return;
-    ID2D1SolidColorBrush* brush = Brush(c);
+    winrt::com_ptr<ID2D1LinearGradientBrush> gradient;
+    if (bottomColor) {
+        const D2D1_GRADIENT_STOP stops[] = {{0, c}, {1, *bottomColor}};
+        winrt::com_ptr<ID2D1GradientStopCollection> collection;
+        if (SUCCEEDED(d2d_->CreateGradientStopCollection(stops, 2, collection.put())) &&
+            SUCCEEDED(d2d_->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, bounds.top * scale), D2D1::Point2F(0, bounds.bottom * scale)),
+                collection.get(), gradient.put()))) {
+            gradient->SetOpacity(alpha_);
+        }
+    }
+    ID2D1Brush* brush = gradient ? static_cast<ID2D1Brush*>(gradient.get()) : Brush(c);
     if (!brush)
         return;
     d2d_->FillGeometry(path.get(), brush);

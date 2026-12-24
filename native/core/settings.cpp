@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "shell/stock_quotes.h"
 
 #include "localization_format.h"
 #include "win32_path.h"
@@ -628,6 +629,10 @@ void WriteSystemJson(const json::JsonObject& o, const Settings& s)
     flag(L"menuBarMonochrome", s.menuBarMonochrome);
     flag(L"menuBarAppsRunningOnly", s.menuBarAppsRunningOnly);
     str(L"menuBarStyle", s.menuBarStyle);
+    WriteStringArrayJson(o, L"stockCodes", s.stockCodes);
+    WriteStringArrayJson(o, L"stockFields", s.stockFields);
+    WriteStringArrayJson(o, L"stockIndices", s.stockIndices);
+    o.SetNamedValue(L"stockRefreshSeconds", json::JsonValue::CreateNumberValue(s.stockRefreshSeconds));
     WriteStringArrayJson(o, L"menuBarItems", s.menuBarItems);
     WriteStringArrayJson(o, L"controlRows", s.controlRows);
     o.SetNamedValue(L"controlButtonSize", json::JsonValue::CreateNumberValue(s.controlButtonSize));
@@ -888,6 +893,28 @@ void Settings::Clamp()
     NormalizeFolderStacks(folderStackFiles, 32, false);
     NormalizeControlRows(controlRows);
     controlButtonSize = std::clamp(controlButtonSize, 56, 72);
+    std::unordered_set<std::wstring> seenStocks;
+    for (auto& code : stockCodes) {
+        constexpr auto whitespace = L" \t\r\n\v\f";
+        code.erase(0, code.find_first_not_of(whitespace));
+        code.erase(code.find_last_not_of(whitespace) + 1);
+        code = StockCode(code);
+    }
+    std::erase_if(stockCodes, [&](const auto& code) { return code.empty() || !seenStocks.insert(code).second; });
+    auto normalizeChoices = [](auto& choices, const auto& ids) {
+        NormalizeStringList(choices);
+        std::vector<std::wstring> ordered;
+        for (auto id : ids) {
+            if (std::ranges::find(choices, id) != choices.end())
+                ordered.emplace_back(id);
+        }
+        choices = std::move(ordered);
+    };
+    constexpr const wchar_t* fields[] = {L"name", L"code", L"price", L"change"};
+    normalizeChoices(stockFields, fields);
+    if (stockFields.empty())
+        stockFields = {L"name", L"change"};
+    normalizeChoices(stockIndices, kStockIndices);
     NormalizeMenuBar(menuBarStyle, menuBarItems, menuBarApps);
     if (pins && pins->size() > 64)
         pins->resize(64);
@@ -953,6 +980,12 @@ bool Settings::FromJson(const std::wstring& text, const Settings& base, Settings
     flag(L"menuBarMonochrome", s.menuBarMonochrome);
     flag(L"menuBarAppsRunningOnly", s.menuBarAppsRunningOnly);
     str(L"menuBarStyle", s.menuBarStyle);
+    ReadStringArrayJson(o, L"stockCodes", s.stockCodes);
+    ReadStringArrayJson(o, L"stockFields", s.stockFields);
+    ReadStringArrayJson(o, L"stockIndices", s.stockIndices);
+    double seconds = s.stockRefreshSeconds;
+    num(L"stockRefreshSeconds", seconds);
+    s.stockRefreshSeconds = seconds == 30 || seconds == 60 || seconds == 300 ? int(seconds) : 5;
     ReadStringArrayJson(o, L"menuBarItems", s.menuBarItems);
     if (o.HasKey(L"controlButtonSize") && o.GetNamedValue(L"controlButtonSize").ValueType() == json::JsonValueType::Number) {
         const double raw = o.GetNamedNumber(L"controlButtonSize");

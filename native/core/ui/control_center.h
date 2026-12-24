@@ -22,6 +22,7 @@
 #include "shell/network_monitor.h"
 #include "shell/projection.h"
 #include "shell/radios.h"
+#include "shell/stock_quotes.h"
 #include "shell/studio_effects.h"
 #include "shell/system_status.h"
 #include "shell/vpn.h"
@@ -36,6 +37,7 @@
 #include <condition_variable>
 #include <deque>
 #include <functional>
+#include <future>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -65,9 +67,12 @@ public:
 
     // What opens: the whole centre, or one of its pages alone (the menu bar's Wi-Fi, Bluetooth,
     // weather and network entries), which then has no way back to the rest: Esc and its header close it.
-    enum class Panel { All, Wifi, Bluetooth, Weather, Network, System, Battery };
+    enum class Panel { All, Wifi, Bluetooth, Weather, Network, System, Battery, Stock };
     enum class SystemMetric { Cpu, Gpu, Memory };
     // anchor: the status ring on screen; bar: the bar's glass shape.
+    void OpenStock(RECT anchor, RECT bar, const StockQuote& quote);
+    void UpdateStock(const StockQuote& quote);
+    const std::wstring& StockSymbol() const { return stockQuote_.code; }
     void Open(RECT anchor, RECT bar, Panel panel = Panel::All);
     void Close(bool animate = true);
     bool Visible() const { return surface_.Visible(); }
@@ -121,12 +126,12 @@ public:
 
 private:
     friend struct ControlCenterAudioProbe;
-    enum class Page { Main, Wifi, Bluetooth, Sound, Cast, Displays, Weather, Network, System, Battery, Vpn, Studio };
+    enum class Page { Main, Wifi, Bluetooth, Sound, Cast, Displays, Weather, Network, System, Battery, Vpn, Studio, Stock };
     struct Hit {
         D2D1_RECT_F rect;
         std::wstring id;
     };
-    static constexpr UINT_PTR kStatusTimer = 1, kRadioRefreshTimer = 2, kWifiAgainTimer = 3, kAudioRefreshTimer = 4, kCaretTimer = 5;
+    static constexpr UINT_PTR kStatusTimer = 1, kRadioRefreshTimer = 2, kWifiAgainTimer = 3, kAudioRefreshTimer = 4, kCaretTimer = 5, kStockChartTimer = 6;
     static constexpr UINT WM_CC_MODULES = WM_APP + 0x5A; // the system's switches were read (moduleSlot_)
     static constexpr UINT WM_CC_JOINED = WM_APP + 0x5C;  // a Wi-Fi network was joined, or not (joinSlot_)
     static constexpr UINT WM_CC_BT_DONE = WM_APP + 0x5D; // a Bluetooth device was asked to connect or go (wParam: it answered)
@@ -237,6 +242,15 @@ private:
     void PaintSystemGraph(Canvas& c, const Theme& t, float y);
     void PaintSystemApps(Canvas& c, const Theme& t, float y);
     float SystemHeight() const;
+    float StockHeight() const;
+    void PaintStock(Canvas& c, const Theme& t, D2D1_RECT_F card);
+    void PollStockChart();
+    StockQuote stockQuote_;
+    StockIntraday stockIntraday_;
+    D2D1_POINT_2F stockCursor_{-1, -1};
+    std::future<std::string> stockChartRequest_;
+    std::wstring stockChartSymbol_;
+    bool stockChartLoading_ = false;
     void OnAppUsage();
     bool ActivateSystem(const std::wstring& id);
     void PaintBattery(Canvas& c, const Theme& t, D2D1_RECT_F card);
@@ -338,7 +352,7 @@ private:
     void StopTimers()
     {
         if (HWND h = surface_.Hwnd())
-            for (UINT_PTR t : {kStatusTimer, kRadioRefreshTimer, kWifiAgainTimer, kAudioRefreshTimer, kCaretTimer})
+            for (UINT_PTR t : {kStatusTimer, kRadioRefreshTimer, kWifiAgainTimer, kAudioRefreshTimer, kCaretTimer, kStockChartTimer})
                 KillTimer(h, t);
     }
     float WinH(float s) const { return surface_.Rect().bottom > surface_.Rect().top ? float(surface_.Rect().bottom - surface_.Rect().top) / s : Size().height; }

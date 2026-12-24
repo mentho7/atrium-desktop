@@ -159,6 +159,7 @@ public sealed partial class MainWindow
     // The page's and the inspector's controls are the user controls'; their events come here.
     private void InitMenuBarPage()
     {
+        InitStocks();
         MainMenuBar.MenuBarAppList.ItemsSource = _menuBarApps;
         MainMenuBar.MenuBarStage.SizeChanged += (_, _) => RefreshMenuBarPreview();
         MainMenuBar.AddAppsButton.Click += OnAddMenuBarApps;
@@ -205,6 +206,7 @@ public sealed partial class MainWindow
             }
         }
         RefreshMenuBarApps();
+        LoadStockSettings();
         MainMenuBar.MenuBarRunningOnlySwitch.IsOn = CurrentSettings.MenuBarAppsRunningOnly;
         SideMenuBar.MenuBarSwitch.IsOn = CurrentSettings.MenuBar;
         (CurrentSettings.MenuBarAutoHide switch
@@ -368,6 +370,7 @@ public sealed partial class MainWindow
             if (tile.IsOn) shown.Add(id); else shown.Remove(id);
             x.MenuBarItems = [.. BarSettings.MenuBarItemIds.Where(shown.Contains)];
         });
+        if (id == "stocks") UpdateStockSettingsVisibility();
         RefreshMenuBarPreview();
     }
 
@@ -424,6 +427,7 @@ public sealed partial class MainWindow
             left.Children.Add(lyrics);
         }
         right.Children.Clear();
+        if (CurrentSettings.MenuBarItems.Contains("stocks")) PreviewStocks(right, ink);
         foreach (var vm in _menuBarApps.Where(v => v.Icon != null)) // the kept apps, left of the entries
         {
             right.Children.Add(new Image
@@ -434,7 +438,7 @@ public sealed partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center,
             });
         }
-        foreach (string id in CurrentSettings.MenuBarItems.Where(id => id is not ("atrium" or "settings" or "files" or "lyrics")))
+        foreach (string id in CurrentSettings.MenuBarItems.Where(id => id is not ("atrium" or "settings" or "files" or "lyrics" or "stocks")))
         {
             if (id != "spotlight" || CurrentSettings.Spotlight)
                 right.Children.Add(MenuBarEntry(id, light));

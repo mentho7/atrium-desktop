@@ -154,7 +154,7 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             if (message == App.OpenPageMessage)
             {
-                if (wparam.ToUInt64() < (ulong)_mains.Length) SelectPage((int)wparam.ToUInt64());
+                OpenRequestedPage(wparam.ToUInt64());
                 if (lparam != 0) SelectWidget(lparam);
                 return IntPtr.Zero;
             }
@@ -239,10 +239,24 @@ public sealed partial class MainWindow : Window, IDisposable
         // `--page widgets` (the widgets' menu): open on that page.
         int page = startPage >= 0 ? startPage : App.PageFromArgs(Environment.GetCommandLineArgs()) ?? 0;
         SelectWidget(WidgetTarget.FromArgs(Environment.GetCommandLineArgs()));
-        SelectPage(page);
+        OpenRequestedPage((ulong)page);
         // Publish the handle only once the page message handler and navigation are ready.
         SetProp(hwnd, App.WindowProp, 1);
         _ = ConnectAndLoadAsync();
+    }
+
+    private void OpenRequestedPage(ulong target)
+    {
+        if (target == App.StockSettingsTarget)
+        {
+            SelectPage(App.MenuBarPage);
+            if (_windowLoaded) ScrollToStockSettings();
+            else RootGrid.Loaded += (_, _) => ScrollToStockSettings();
+        }
+        else if (target < (ulong)_mains.Length)
+        {
+            SelectPage((int)target);
+        }
     }
 
     private void BindPages()

@@ -584,10 +584,19 @@ namespace AtriumVerify
                 }
                 $savedHeight = [double]$state.saved.height
                 $previewHeight = if ($savedHeight -eq 72) { 64 } else { 72 }
-                $previewReq = "{`"op`":`"preview`",`"settings`":{`"height`":$previewHeight}}"
+                $previewReq = @{
+                    op = 'preview'
+                    settings = @{ height = $previewHeight; stockCodes = @('000001', 'sz000001'); stockRefreshSeconds = 30 }
+                } | ConvertTo-Json -Compress
                 $prevReply = Send-PipeRequest $pipe $previewReq
                 if ($prevReply.op -ne 'ok') { throw "Preview failed: $($prevReply | ConvertTo-Json -Compress)" }
+                $refresh = Send-PipeRequest $pipe '{"op":"refresh-stocks"}'
+                if ($refresh.op -ne 'ok') { throw 'The packaged core rejected refresh-stocks.' }
                 $during = Send-PipeRequest $pipe '{"op":"get"}'
+                if (($during.current.stockCodes -join ',') -cne 'sz000001' -or $during.current.stockRefreshSeconds -ne 30 -or
+                    ($during.saved.stockCodes -join ',') -cne ($state.saved.stockCodes -join ',')) {
+                    throw 'Stock preview normalization or isolation failed.'
+                }
                 if ([double]$during.current.height -ne $previewHeight -or [double]$during.saved.height -ne $savedHeight) {
                     throw "Preview state mismatch: current=$($during.current.height), saved=$($during.saved.height)"
                 }
@@ -603,6 +612,8 @@ namespace AtriumVerify
                 $expectedInstanceId = [string]$state.instanceId
                 $expectedRev = [int64]$state.revision
                 if ([double]$after.current.height -ne $savedHeight -or
+                    ($after.current.stockCodes -join ',') -cne ($state.saved.stockCodes -join ',') -or
+                    $after.current.stockRefreshSeconds -ne $state.saved.stockRefreshSeconds -or
                     [string]$after.instanceId -ne $expectedInstanceId -or [int64]$after.revision -ne $expectedRev) {
                     throw "Preview lease rollback mismatch: $($after | ConvertTo-Json -Compress)"
                 }

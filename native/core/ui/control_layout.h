@@ -8,6 +8,7 @@ namespace atrium::control {
 
 // The right-hand popups' width; modules of the module padding, a gap apart (DESIGN.md §10).
 constexpr float kW = design::kPopupWidth, kGap = design::kPopupGap, kPad = design::kPopupPadModule;
+constexpr float kStockW = 376.f;
 constexpr float kModuleH = design::kRowXl; // a module's tile (Stage Manager, the system's switches): as tall as the sliders
 constexpr float kTopH = 2 * kModuleH + kGap; // Wi-Fi and Bluetooth beside the battery over the cast
 constexpr float kRowH = design::kRowM;

@@ -227,6 +227,32 @@ TEST(MenuBarInteractionTest, StatusSpacingFollowsVisibleBoundsAcrossScales)
     }
 }
 
+TEST(MenuBarInteractionTest, EachQuoteOpensWithItsOwnSymbolAndAnchor)
+{
+    MenuBar bar(GetModuleHandleW(nullptr), {}, false);
+    MenuBarTestAccess::ConfigureHiddenLayout(bar, {L"stocks"});
+    bar.SetStocks({{L"sh000300", L"", L"3920.00", L"+0.30%", L""},
+                   {L"sz000001", L"", L"12.00", L"-0.20%", L""}},
+                  {L"code", L"price", L"change"});
+
+    std::vector<std::wstring> opened;
+    std::vector<RECT> anchors;
+    bar.onStock = [&](RECT anchor, RECT, const StockQuote& quote) {
+        anchors.push_back(anchor);
+        opened.push_back(quote.code);
+    };
+    for (const auto* key : {L"#stock:sh000300", L"#stock:sz000001"}) {
+        ASSERT_TRUE(MenuBarTestAccess::HasItem(bar, key));
+        const auto center = MenuBarTestAccess::ItemCenterScreen(bar, key);
+        const auto point = MenuBarTestAccess::ScreenToClientLParam(bar, center);
+        SendMessageW(MenuBarTestAccess::Hwnd(bar), WM_LBUTTONDOWN, MK_LBUTTON, point);
+        SendMessageW(MenuBarTestAccess::Hwnd(bar), WM_LBUTTONUP, 0, point);
+    }
+    EXPECT_EQ(opened, (std::vector<std::wstring>{L"sh000300", L"sz000001"}));
+    ASSERT_EQ(anchors.size(), 2u);
+    EXPECT_LE(anchors[0].right, anchors[1].left);
+}
+
 TEST(MenuBarInteractionTest, TemplateRemovesTileKeepsInteriorAndSource)
 {
     // White ring on a green tile. Its middle must still show the glass.

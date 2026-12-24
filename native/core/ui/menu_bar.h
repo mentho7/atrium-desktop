@@ -25,6 +25,7 @@
 #include "shell/media_snapshot.h"
 #include "shell/network_monitor.h"
 #include "shell/weather.h"
+#include "shell/stock_quotes.h"
 #include "status.h"
 #include "design_tokens.h"
 #include "ui/kit.h"
@@ -469,6 +470,7 @@ public:
     void SetWeatherLocation(const WeatherLocationOverride& location);
     void SetWeather(const Weather& weather);
     void SetRadio(bool btPresent, bool btOn);
+    void SetStocks(const std::vector<StockQuote>& stocks, const std::vector<std::wstring>& fields);
     void SetNetSpeed(const MenuBarNetSpeed& speed);
     void SetSysMon(const MenuBarSysMon& usage);
     bool BtPresent() const { return btPresent_; }
@@ -494,6 +496,8 @@ public:
     void CancelAppDrop();
 
     // The control centre, or its Wi-Fi, Bluetooth, weather or network page alone.
+    std::function<void()> onStocks;
+    std::function<void(RECT, RECT, const StockQuote&)> onStock;
     std::function<void(RECT anchor, RECT bar)> onControl, onWifi, onBluetooth, onWeather, onNetSpeed, onBattery, onClock, onTray, onNowPlaying;
     std::function<void(RECT anchor, RECT bar, int metric)> onSysMon; // 0 CPU, 1 GPU, 2 RAM: the one pressed
     std::function<void(MediaCommand command)> onMediaKey; // a key where the lyrics are
@@ -732,6 +736,15 @@ private:
     bool btPresent_ = false, btOn_ = false;
     // Optional telemetry: polled only while enabled on the owning menu bar.
     NetworkMonitor net_;
+    std::vector<StockQuote> stocks_;
+    std::vector<std::wstring> stockFields_;
+    struct StockRun {
+        std::wstring text;
+        float width;
+        int direction;
+    };
+    std::map<std::wstring, std::vector<StockRun>> stockRuns_;
+    void LayoutStocks(float left, float& right);
     MenuBarNetSpeed netSpeed_;
     std::shared_ptr<const GpuEngines> engines_;
     std::thread sysmonThread_;

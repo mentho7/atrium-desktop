@@ -264,6 +264,8 @@ void HandleAgentDropFilesMessage(LPARAM l);
 void InitializeSubsystems(HINSTANCE instance, Settings& settings);
 void InitializeMenuBar(HINSTANCE instance); // app_menubar.cpp
 void ConfigureMenuBar(MenuBar& bar);
+void SyncStocks(const Settings& settings, bool enabled);
+void RefreshStocks();
 void SyncMenuBars(const Settings& settings, bool refresh = false);
 // The settings app asked Launchpad to choose apps (WM_ATRIUM_PICK_APPS); the answer goes to the server.
 void PickAppsForSettings(uint64_t id, PickPurpose purpose);

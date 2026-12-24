@@ -1,6 +1,8 @@
 #include "motion.h"
 #include "settings.h"
 #include "shell/displays.h"
+#include "shell/stock_quotes.h"
+#include "shell/stock_refresh.h"
 #include "shell/rustdesk_session.h"
 #include "shell/uu_session.h"
 #include "shell/system_chrome.h"
@@ -22,6 +24,84 @@
 using namespace atrium;
 
 namespace {
+
+TEST(StockQuotes, RefreshWindowAndQueuedManualRequest)
+{
+    StockRefresh schedule;
+    EXPECT_EQ(schedule.Delay(schedule.start - 1, 0), 1u);
+    EXPECT_EQ(schedule.Delay(schedule.start, 0), 0u);
+    schedule.Started(100, 5);
+    EXPECT_EQ(schedule.Delay(schedule.start + 100, 200), 4900u);
+    EXPECT_EQ(schedule.Delay(schedule.cutoff - 1, 200), 1u);
+    EXPECT_GT(schedule.Delay(schedule.cutoff, 200), 0u);
+    schedule.Request();
+    EXPECT_EQ(schedule.Delay(schedule.cutoff, 200), 0u);
+    EXPECT_EQ(schedule.Delay(schedule.cutoff + 100, 300), 0u);
+    schedule.Started(300, 5);
+    EXPECT_GT(schedule.Delay(schedule.cutoff + 100, 300), 0u);
+}
+
+TEST(StockQuotes, SessionContinuity)
+{
+    EXPECT_TRUE(stock::Adjacent(690, 781, false));
+    EXPECT_FALSE(stock::Adjacent(690, 781, true));
+    EXPECT_FALSE(stock::Adjacent(690, 782, false));
+    EXPECT_TRUE(stock::Adjacent(780, 781, false));
+}
+
+TEST(StockQuotes, GbkBatchKeepsEmptyFieldsAndSkipsMalformedRows)
+{
+    std::string row = "v_sz000001=\"51~\xc6\xbd\xb0\xb2\xd2\xf8\xd0\xd0~000001~12.00";
+    row += std::string(27, '~') + "20261223110842~0.08~0.67~12.10\";";
+    auto quotes = ParseStockQuotes("v_sh600519=\"broken\";\n" + row + "\nv_pv_none_match=\"1\";");
+    ASSERT_EQ(quotes.size(), 1u);
+    EXPECT_EQ(quotes[0].name, L"平安银行");
+    EXPECT_EQ(quotes[0].price, L"12.00");
+    EXPECT_EQ(quotes[0].percent, L"+0.67%");
+    EXPECT_EQ(quotes[0].time, L"20261223110842");
+    row.replace(row.find("20261223"), 8, "20260230");
+    EXPECT_TRUE(ParseStockQuotes(row).empty());
+    EXPECT_EQ(StockCode(L"000001"), L"sz000001");
+    EXPECT_TRUE(StockCode(L"sh000001").empty());
+    EXPECT_EQ(StockCode(L"920002"), L"bj920002");
+}
+
+TEST(StockQuotes, IntradayAverageUsesSessionTurnoverAndStopsAtGaps)
+{
+    const std::string data = R"({"result":{"data":[
+        {"day":"2026-12-23 15:00:00","close":"8","volume":"100","amount":"800"},
+        {"day":"2026-12-24 09:31:00","close":"10","volume":"100","amount":"1000"},
+        {"day":"2026-12-24 09:32:00","close":"12","volume":"300","amount":"3600"},
+        {"day":"2026-12-24 09:34:00","close":"13","volume":"200","amount":"2600"}
+    ]}})";
+    const auto stock = ParseStockChart(data, L"sz000001");
+    ASSERT_EQ(stock.points.size(), 3u);
+    EXPECT_DOUBLE_EQ(stock.points[1].vwap, 11.5);
+    EXPECT_DOUBLE_EQ(stock.points[2].vwap, 0);
+    const auto index = ParseStockChart(data, L"sh000001");
+    ASSERT_EQ(index.points.size(), 3u);
+    EXPECT_DOUBLE_EQ(index.points[1].volume, 300);
+    EXPECT_DOUBLE_EQ(index.points[1].vwap, 0);
+}
+
+TEST(StockQuotes, IndexSymbolsAndNasdaqTimestamp)
+{
+    const auto fields = std::string(27, '~');
+    const auto quotes = ParseStockQuotes(
+        "v_sh000300=\"1~CSI 300~000300~3946.72" + fields + "20261223120000~-9.83~-0.25\";\n" +
+        "v_sh000001=\"1~SSE Composite~000001~3591.56" + fields + "20261223120000~-11.50~-0.32\";\n" +
+        "v_usIXIC=\"200~Nasdaq Composite~.IXIC~24745.98" + fields + "2026-12-22 17:15:59~-271.30~-1.08\";\n" +
+        "v_usNDX=\"200~Nasdaq 100~.NDX~24000" + fields + "2026-12-22 17:15:59~20~0.08\";");
+    ASSERT_EQ(quotes.size(), 3u);
+    EXPECT_EQ(quotes[0].code, L"sh000300");
+    EXPECT_EQ(quotes[0].price, L"3946.72");
+    EXPECT_EQ(quotes[1].code, L"sh000001");
+    EXPECT_EQ(quotes[1].price, L"3591.56");
+    EXPECT_EQ(quotes[2].code, L"usIXIC");
+    EXPECT_EQ(quotes[2].price, L"24745.98");
+    EXPECT_EQ(quotes[2].time, L"20261222171559");
+    EXPECT_EQ(quotes[2].percent, L"-1.08%");
+}
 
 TEST(RustDesk, SessionIndicatorAndDisconnectGrace)
 {

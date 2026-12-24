@@ -160,7 +160,7 @@ internal sealed class SettingsSession
         foreach (var kv in draftJson) keys.Add(kv.Key);
         foreach (string key in keys)
         {
-            if (key is "pins" or "stageExcluded" or "nowPlayingApps" or "folderStacks" or "folderStackFiles") continue;
+            if (key is "pins" or "stageExcluded" or "nowPlayingApps" or "stockCodes" or "folderStacks" or "folderStackFiles") continue;
             baseJson.TryGetPropertyValue(key, out var baseVal);
             draftJson.TryGetPropertyValue(key, out var draftVal);
             bool draftChanged = !JsonNode.DeepEquals(draftVal, baseVal);
@@ -171,6 +171,7 @@ internal sealed class SettingsSession
         var result = BarSettings.FromJson(merged, new());
         result.Pins = MergePins(baseSaved.Pins, targetSaved.Pins, draft.Pins);
         result.StageExcluded = MergeStringList(baseSaved.StageExcluded, targetSaved.StageExcluded, draft.StageExcluded, TrimAsciiKey);
+        result.StockCodes = MergeStringList(baseSaved.StockCodes, targetSaved.StockCodes, draft.StockCodes, TrimAsciiKey);
         result.NowPlayingApps = MergeStringList(baseSaved.NowPlayingApps, targetSaved.NowPlayingApps, draft.NowPlayingApps, TrimAsciiKey, 64);
         result.FolderStacks = MergeStringList(baseSaved.FolderStacks, targetSaved.FolderStacks, draft.FolderStacks, NormalizeFolderKey, 32);
         result.FolderStackFiles = MergeStringList(

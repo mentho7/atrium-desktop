@@ -18,7 +18,7 @@ namespace atrium {
 
 // The menu bar's entries (menuBarItems): Atrium at its left, then those on its right, from the left, in
 // the bar's order where the bar has them (optional monitors, the tray, the input method, the status, now playing, the clock).
-inline constexpr const wchar_t* kMenuBarItems[] = {L"atrium",  L"settings",  L"files",   L"lyrics",  L"sysmon",    L"netspeed", L"tray",       L"ime",
+inline constexpr const wchar_t* kMenuBarItems[] = {L"atrium",  L"settings",  L"files",   L"lyrics", L"stocks", L"sysmon",    L"netspeed", L"tray",       L"ime",
                                                    L"weather", L"bluetooth", L"battery", L"network", L"spotlight", L"control",  L"nowplaying", L"clock"};
 inline constexpr const wchar_t* kMenuBarDefaultItems[] = {L"atrium",  L"settings", L"files",     L"tray",    L"ime",        L"weather", L"bluetooth",
                                                           L"battery", L"network",  L"spotlight", L"control", L"nowplaying", L"clock"};
@@ -178,6 +178,10 @@ struct Settings {
     std::wstring menuBarStyle = L"light";
     std::vector<std::wstring> menuBarItems{std::begin(kMenuBarDefaultItems), std::end(kMenuBarDefaultItems)}; // shown on its right (kMenuBarItems)
     std::vector<PinnedApp> menuBarApps; // apps kept on the menu bar, left of its entries (max 16)
+    std::vector<std::wstring> stockCodes;
+    std::vector<std::wstring> stockFields{L"name", L"change"};
+    std::vector<std::wstring> stockIndices;
+    int stockRefreshSeconds = 5;
     bool menuBarAppsRunningOnly = false; // true: a kept app's slot only while it has a live tray icon; false: always shows it as a shortcut
     std::vector<std::wstring> controlRows{L"wide:stage"}; // the control centre's optional modules in rows (control_rows.h)
     int controlButtonSize = 56; // a round button's diameter there, DIP (56, 64 or 72; its row is 72 tall)

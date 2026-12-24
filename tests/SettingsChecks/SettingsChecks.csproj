@@ -26,5 +26,6 @@
     <Compile Include="../../settings/Atrium.Settings/ReleaseValidation.cs" Link="ReleaseValidation.cs" />
     <Compile Include="../../settings/Atrium.Settings/SettingsSession.cs" Link="SettingsSession.cs" />
     <Compile Include="../../settings/Atrium.Settings/ShellIcons.cs" Link="ShellIcons.cs" />
+    <Compile Include="../../settings/Atrium.Settings/StockPreview.cs" Link="StockPreview.cs" />
   </ItemGroup>
 </Project>

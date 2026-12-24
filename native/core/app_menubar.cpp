@@ -349,6 +349,15 @@ void ConfigureMenuBar(MenuBar& bar)
             },
             g_app.control->CurrentPanel() == ControlCenter::Panel::Weather);
     };
+    bar.onStock = [&bar](RECT anchor, RECT strip, const StockQuote& quote) {
+        TogglePanel(*g_app.control, bar, [&] {
+                        g_app.control->OpenStock(anchor, strip, quote);
+                        if (quote.stale || quote.previousClose <= 0)
+                            RefreshStocks();
+                    },
+                    g_app.control->CurrentPanel() == ControlCenter::Panel::Stock && g_app.control->StockSymbol() == quote.code);
+    };
+    bar.onStocks = [] { OpenSettings(L"stocks"); };
     bar.onNetSpeed = [&bar](RECT anchor, RECT strip) {
         TogglePanel(
             *g_app.control, bar,
@@ -557,6 +566,7 @@ void SyncMenuBars(const Settings& settings, bool refresh)
             bar->RefreshDisplays();
         bar->Apply(on, style, items, settings.menuBarApps, settings.menuBarMonochrome, visibility, settings.menuBarAppsRunningOnly);
     }
+    SyncStocks(settings, on && std::ranges::find(items, L"stocks") != items.end());
 }
 
 } // namespace atrium
